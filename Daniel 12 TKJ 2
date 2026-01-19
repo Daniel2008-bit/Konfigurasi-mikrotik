@@ -1,0 +1,61 @@
+# ===============================
+# IDENTITAS ROUTER
+# ===============================
+/system identity set name=Router-Kantor
+
+# ===============================
+# KONFIGURASI INTERFACE
+# ===============================
+/interface ethernet
+set ether1 name=WAN
+set ether2 name=LAN
+
+# ===============================
+# IP ADDRESS LAN
+# ===============================
+/ip address add address=192.168.1.1/24 interface=LAN
+
+# ===============================
+# DHCP CLIENT (WAN)
+/ip dhcp-client add interface=WAN disabled=no
+
+# ===============================
+# DNS
+# ===============================
+/ip dns set servers=8.8.8.8,1.1.1.1 allow-remote-requests=yes
+
+# ===============================
+# DHCP SERVER LAN
+# ===============================
+/ip pool add name=pool-lan ranges=192.168.1.10-192.168.1.254
+
+/ip dhcp-server add name=dhcp-lan interface=LAN address-pool=pool-lan disabled=no
+
+/ip dhcp-server network add \
+address=192.168.1.0/24 \
+gateway=192.168.1.1 \
+dns-server=192.168.1.1
+
+# ===============================
+# NAT (INTERNET AKSES)
+# ===============================
+/ip firewall nat add chain=srcnat out-interface=WAN action=masquerade
+
+# ===============================
+# FIREWALL DASAR
+# ===============================
+/ip firewall filter
+add chain=input connection-state=established,related action=accept comment="Allow Established"
+add chain=input connection-state=invalid action=drop comment="Drop Invalid"
+add chain=input protocol=icmp action=accept comment="Allow Ping"
+add chain=input in-interface=WAN action=drop comment="Block WAN Access"
+
+# ===============================
+# SECURITY LOGIN
+# ===============================
+/user set admin password=PasswordBaru
+
+# ===============================
+# TEST KONEKSI
+# ===============================
+/ping 8.8.8.8 count=4
